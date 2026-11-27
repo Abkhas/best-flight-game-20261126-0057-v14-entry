@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALPINE LIFELINE — Clear Ridge</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0a0e14; overflow: hidden; }
+  #game { position: relative; width: 1280px; height: 800px; margin: 0 auto; }
+  #game canvas { display: block; width: 1280px; height: 800px; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-family: "Segoe UI", Arial, sans-serif; color: #fff; }
+  .hud > div { position: absolute; }
+  /* Compass tape, top edge, thin. */
+  .compass { top: 6px; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px;
+    background: rgba(10,14,20,.55); padding: 3px 12px; border-radius: 4px; color: #cfe0ee; }
+  .compass .ctick { margin: 0 10px; opacity: .65; }
+  .compass .cur { color: #ffd75e; font-weight: 700; opacity: 1; }
+  .wind { top: 8px; right: 12px; font-size: 13px; font-weight: 700; color: #dfe9f2;
+    background: rgba(10,14,20,.55); padding: 3px 8px; border-radius: 4px; }
+  /* ONE deadline banner, top-centre. */
+  .deadline { top: 38px; left: 50%; transform: translateX(-50%); font-size: 29px; font-weight: 800;
+    letter-spacing: 1px; color: #ffd75e; background: rgba(90,10,8,.78); padding: 5px 18px;
+    border: 2px solid #ffd75e; border-radius: 6px; white-space: nowrap; }
+  /* Score + damage, top-right corner only. */
+  .scoreblock { top: 36px; right: 12px; text-align: right; font-size: 14px; line-height: 1.45;
+    background: rgba(10,14,20,.55); padding: 6px 10px; border-radius: 5px; }
+  .scoreblock .score1 { font-size: 17px; font-weight: 800; color: #ffd75e; }
+  .scoreblock .dmg { color: #ff9a8a; font-weight: 700; }
+  /* Goals checklist, top-left. */
+  .checklist { top: 8px; left: 12px; font-size: 14px; line-height: 1.5;
+    background: rgba(10,14,20,.55); padding: 6px 10px; border-radius: 5px; }
+  .checklist .chk-head { font-weight: 800; color: #ffd75e; font-size: 13px; }
+  .checklist .chk-line.active { color: #9fd8ff; font-weight: 700; }
+  /* ONE gold banner, lower third. */
+  .banner { bottom: 212px; left: 50%; transform: translateX(-50%); font-size: 21px; font-weight: 800;
+    letter-spacing: .5px; color: #1a1200; background: linear-gradient(#ffd75e, #f0b429);
+    padding: 6px 16px; border-radius: 5px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+  /* ONE decision line. */
+  .decision { bottom: 174px; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 700;
+    color: #eaf4ff; background: rgba(10,30,60,.78); padding: 5px 14px; border-radius: 5px;
+    border: 1px solid #6ea8d8; white-space: nowrap; }
+  /* ONE radio line. */
+  .radio { bottom: 144px; left: 50%; transform: translateX(-50%); font-size: 14px; font-style: italic;
+    color: #dfe9f2; background: rgba(10,14,20,.55); padding: 4px 12px; border-radius: 4px; white-space: nowrap; }
+  /* Speed / altitude tapes, edges. */
+  .tape { top: 300px; width: 54px; text-align: center; background: rgba(10,14,20,.6);
+    padding: 8px 0; border-radius: 5px; }
+  .tape-l { left: 10px; }
+  .tape-r { right: 10px; }
+  .tape .tval { font-size: 19px; font-weight: 800; color: #ffd75e; }
+  .tape .tlab { font-size: 11px; color: #cfe0ee; }
+  /* Bottom gauge row: precision line on top, gauges + lights below. */
+  .gaugerow { bottom: 6px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column;
+    align-items: center; gap: 3px; background: rgba(10,14,20,.62); padding: 5px 16px 4px; border-radius: 8px; }
+  .thinline { font-size: 12px; color: #9fd8ff; font-weight: 700; white-space: nowrap; }
+  .gaugeflex { display: flex; gap: 14px; align-items: flex-end; }
+  .gauge { width: 66px; text-align: center; }
+  .gauge svg { width: 58px; height: 58px; display: block; margin: 0 auto; }
+  .gauge .gval { font-size: 12px; font-weight: 800; color: #ffd75e; }
+  .gauge .glabel { font-size: 10px; color: #cfe0ee; letter-spacing: .5px; }
+  .lights { display: flex; flex-direction: column; gap: 3px; padding-bottom: 4px; }
+  .light { font-size: 10px; font-weight: 700; color: #5a636e; border: 1px solid #5a636e;
+    border-radius: 3px; padding: 1px 5px; text-align: center; }
+  .light.on { color: #fff; background: #c22a1e; border-color: #ff6a5a; }
+  /* Board + title screens. */
+  .screen { position: absolute; inset: 0; font-family: "Segoe UI", Arial, sans-serif; color: #e8eef4; }
+  .board { background: rgba(8, 12, 18, .94); padding: 34px 44px; }
+  .board-head { font-size: 26px; font-weight: 800; color: #ffd75e; letter-spacing: 1px; margin-bottom: 18px; }
+  .board-cols { display: flex; gap: 44px; }
+  .board-col { flex: 1; }
+  .board-title { font-size: 15px; font-weight: 800; color: #9fd8ff; margin-bottom: 8px; letter-spacing: 1px; }
+  .logline { font-size: 14px; line-height: 1.75; color: #d5dde6; font-family: Consolas, monospace; }
+  .stat { font-size: 14px; line-height: 1.8; color: #c8d2dc; }
+  .stat b { color: #ffd75e; }
+  .board-foot { margin-top: 22px; font-size: 13px; color: #8fa2b5; letter-spacing: 1px; }
+  .title { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: linear-gradient(rgba(8,14,22,.45), rgba(8,14,22,.68)); }
+  .title-main { font-size: 84px; font-weight: 900; letter-spacing: 6px; color: #fff;
+    text-shadow: 0 4px 24px rgba(0,0,0,.7); }
+  .title-sub { font-size: 22px; font-weight: 700; color: #ffd75e; letter-spacing: 3px; margin-top: 6px; }
+  .title-verbs { font-size: 17px; color: #eaf4ff; letter-spacing: 2px; margin-top: 26px; }
+  .title-menu { font-size: 15px; color: #cfe0ee; margin-top: 34px; letter-spacing: 1px; }
+  .title-foot { font-size: 12px; color: #9fb2c4; margin-top: 60px; letter-spacing: 1px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="game"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
